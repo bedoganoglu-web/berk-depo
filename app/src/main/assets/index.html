@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kuzgun Notlar</title>
+<style>
+/* VOICE: sakin, gece; IDEA: ay ışığında bir defter; COLOUR: mürekkep moru, ay kreması, kayıt kırmızısı */
+:root{--bg:#1E1B33;--panel:#29263F;--line:#3A3656;--ink:#F1ECDD;--soft:#A9A3BF;--moon:#E9E2CC;--rec:#E5484D;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--moon);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px 120px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:12px;padding:18px 0 8px}
+header svg{width:40px;height:40px;flex:none}
+header h1{font-size:24px;line-height:1.1;margin:0;font-weight:750;letter-spacing:-.01em}
+header p{margin:0;color:var(--soft);font-size:13px}
+.hero{margin:14px 0 18px;background:var(--panel);border-radius:28px;padding:22px 20px 20px;display:grid;justify-items:center;gap:10px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(233,226,204,.10),transparent 70%);top:-120px;right:-80px}
+.recbtn{width:112px;height:112px;border-radius:50%;background:var(--moon);color:var(--bg);display:grid;place-items:center;box-shadow:0 0 0 10px rgba(233,226,204,.08),0 10px 30px rgba(0,0,0,.35);transition:transform .15s,background .2s;position:relative;z-index:1}
+.recbtn:active{transform:scale(.96)}
+.recbtn svg{width:44px;height:44px}
+.recbtn.on{background:var(--rec);color:#fff;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 10px rgba(229,72,77,.18)}50%{box-shadow:0 0 0 20px rgba(229,72,77,.05)}}
+.hint{color:var(--soft);font-size:14px;text-align:center;z-index:1}
+.timer{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;z-index:1}
+canvas.wave{width:100%;height:44px;display:block;z-index:1}
+.row{display:flex;gap:10px;align-items:center}
+.search{flex:1;height:46px;border-radius:14px;border:1px solid var(--line);background:transparent;padding:0 14px;font-size:16px}
+.search::placeholder{color:var(--soft)}
+.ghost{height:46px;padding:0 16px;border-radius:14px;background:var(--panel);font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.ghost svg{width:18px;height:18px}
+</style>
+<div class="wrap">
+  <header>
+    <svg viewBox="18 18 78 74" aria-hidden="true"><circle cx="62" cy="44" r="25" fill="#E9E2CC"/><path fill="#0A0A10" d="M22,40 L34,35.5 C37,30 44,28 50,30.5 C57,33.5 61,40 65,47 C71,57 78,66 90,79 L84,80.5 L80,77 L78,81 L73,76 C66,75 59,72.5 53,68 C46,63 41,57 38,51 L35,52 L36,48 L32,49 L33,45 C30,43.5 27,42 22,40 Z"/><path stroke="#0A0A10" stroke-width="2.4" stroke-linecap="round" d="M55,68 L54,83 M61,71 L62,83"/><circle cx="40" cy="35" r="1.7" fill="#E9E2CC"/></svg>
+    <div><h1>Kuzgun Notlar</h1><p id="count">Notlar yükleniyor…</p></div>
+  </header>
+
+  <section class="hero" aria-label="Hızlı sesli not">
+    <button class="recbtn" id="quickRec" aria-label="Sesli not kaydet">
+      <svg viewBox="0 0 24 24" fill="currentColor" id="quickIcon"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+    </button>
+    <div class="timer" id="quickTimer" hidden>0:00</div>
+    <canvas class="wave" id="quickWave" hidden></canvas>
+    <div class="hint" id="quickHint">Dokun ve konuş. Tekrar dokununca not olarak kaydedilir.</div>
+  </section>
+
+  <div class="row">
+    <input class="search" id="q" type="search" placeholder="Notlarda ara" autocomplete="off">
+    <button class="ghost" id="newText"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Yazılı not</button>
+  </div>
+
+<style>
+.list{display:grid;gap:12px;margin-top:16px}
+.card{background:var(--panel);border-radius:20px;padding:16px;display:grid;gap:8px;text-align:left;width:100%}
+.card h3{margin:0;font-size:17px;line-height:1.3;font-weight:650;overflow-wrap:anywhere}
+.meta{color:var(--soft);font-size:13px;white-space:nowrap}
+.snip{margin:0;color:#D6D0E4;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.clips{display:grid;gap:8px}
+.clip{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.18);border-radius:14px;padding:6px 10px 6px 6px}
+.play{width:40px;height:40px;border-radius:50%;background:var(--moon);color:var(--bg);display:grid;place-items:center;flex:none}
+.play svg{width:18px;height:18px}
+.bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--moon)}
+.dur{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.del{width:40px;height:40px;display:grid;place-items:center;color:var(--soft);border-radius:12px;flex:none}
+.del svg{width:18px;height:18px}
+.empty{text-align:center;color:var(--soft);padding:40px 16px}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+</style>
+  <div class="list" id="list"></div>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .25s ease;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.sheet.open{transform:none}
+.bar-top{display:flex;align-items:center;gap:8px;padding:10px 12px;max-width:720px;width:100%;margin:0 auto}
+.icon{width:44px;height:44px;display:grid;place-items:center;border-radius:14px}
+.icon svg{width:22px;height:22px}
+.bar-top .sp{flex:1;color:var(--soft);font-size:13px;text-align:center}
+.ed{flex:1;overflow-y:auto;max-width:720px;width:100%;margin:0 auto;padding:4px 18px 40px;display:grid;align-content:start;gap:14px}
+.ttl{font-size:24px;font-weight:700;background:none;border:0;padding:6px 0;width:100%}
+.ttl::placeholder,.txt::placeholder{color:var(--soft)}
+.txt{min-height:140px;resize:none;background:var(--panel);border:0;border-radius:16px;padding:14px;font-size:16px;line-height:1.55;width:100%}
+.addrec{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:18px;padding:10px 14px 10px 10px}
+.addrec .recbtn{width:52px;height:52px;box-shadow:none;flex:none}
+.addrec .recbtn svg{width:24px;height:24px}
+.addrec .hint{text-align:left;flex:1}
+.addrec canvas{height:32px}
+.danger{color:#F59EA1;height:46px;border-radius:14px;border:1px solid rgba(229,72,77,.35);font-weight:600;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,120px);background:var(--moon);color:var(--bg);border-radius:16px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;z-index:20;transition:transform .2s;max-width:calc(100% - 32px);font-weight:600}
+.toast.show{transform:translate(-50%,0)}
+.toast button{background:var(--bg);color:var(--moon);border-radius:10px;padding:8px 12px;font-weight:700}
+.toast button[hidden]{display:none}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-label="Not düzenle">
+  <div class="bar-top">
+    <button class="icon" id="close" aria-label="Geri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="sp" id="saved">Otomatik kaydedilir</div>
+    <span style="width:44px"></span>
+  </div>
+  <div class="ed">
+    <input class="ttl" id="title" placeholder="Başlık" maxlength="120">
+    <textarea class="txt" id="text" placeholder="Yazmak istediğin bir şey var mı?"></textarea>
+    <div class="clips" id="edClips"></div>
+    <div class="addrec">
+      <button class="recbtn" id="edRec" aria-label="Bu nota ses ekle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg></button>
+      <div class="hint" id="edHint">Bu nota sesli kayıt ekle</div>
+      <canvas class="wave" id="edWave" hidden></canvas>
+    </div>
+    <button class="danger" id="delNote">Notu sil</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden>Geri al</button></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const MIC = '<path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/>';
+const STOP = '<rect x="6" y="6" width="12" height="12" rx="2.5"/>';
+const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>';
+const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const when = t => new Date(t).toLocaleString('tr-TR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+
+/* ---------- depolama (IndexedDB, cihazda kalır) ---------- */
+let dbp;
+function db(){
+  return dbp ||= new Promise((res, rej) => {
+    const r = indexedDB.open('kuzgun', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('notes', {keyPath:'id'}); r.result.createObjectStore('audio'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function tx(store, mode, fn){
+  const d = await db();
+  return new Promise((res, rej) => {
+    const t = d.transaction(store, mode); const s = t.objectStore(store);
+    const out = fn(s); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error);
+  });
+}
+const putNote = n => tx('notes', 'readwrite', s => s.put(n));
+const delNoteDb = id => tx('notes', 'readwrite', s => s.delete(id));
+const putAudio = (id, blob) => tx('audio', 'readwrite', s => s.put(blob, id));
+const getAudio = id => tx('audio', 'readonly', s => s.get(id));
+const delAudio = id => tx('audio', 'readwrite', s => s.delete(id));
+const allNotes = () => tx('notes', 'readonly', s => s.getAll());
+
+/* ---------- kaydedici ---------- */
+const rec = { mr:null, stream:null, chunks:[], t0:0, tick:null, raf:null, ctx:null, owner:null };
+function pickMime(){
+  for (const m of ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg']) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+  return '';
+}
+async function startRec(owner){
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast('Bu cihaz ses kaydını desteklemiyor'); return false; }
+  try { rec.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}}); }
+  catch(e){ toast('Mikrofon izni gerekli. Ayarlar > Uygulamalar > Kuzgun Notlar'); return false; }
+  const mime = pickMime();
+  rec.mr = new MediaRecorder(rec.stream, mime ? {mimeType:mime} : undefined);
+  rec.chunks = []; rec.owner = owner;
+  rec.mr.ondataavailable = e => e.data.size && rec.chunks.push(e.data);
+  rec.mr.start(250); rec.t0 = performance.now();
+  owner.btn.classList.add('on'); owner.btn.querySelector('svg').innerHTML = STOP;
+  owner.btn.setAttribute('aria-label', 'Kaydı durdur');
+  owner.onStart();
+  rec.tick = setInterval(() => owner.onTick((performance.now() - rec.t0)/1000), 250);
+  drawWave(owner.canvas);
+  return true;
+}
+function drawWave(cv){
+  try {
+    rec.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = rec.ctx.createAnalyser(); an.fftSize = 512;
+    rec.ctx.createMediaStreamSource(rec.stream).connect(an);
+    const data = new Uint8Array(an.fftSize); const hist = [];
+    const loop = () => {
+      const W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1;
+      if (cv.width !== W*dpr) { cv.width = W*dpr; cv.height = H*dpr; }
+      an.getByteTimeDomainData(data);
+      let peak = 0; for (const v of data) peak = Math.max(peak, Math.abs(v - 128));
+      hist.push(Math.min(1, peak/70)); const n = Math.floor(W/6); while (hist.length > n) hist.shift();
+      const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+      g.fillStyle = '#E5484D';
+      hist.forEach((v, i) => { const h = Math.max(3, v*H); g.fillRect(W - (hist.length - i)*6, (H-h)/2, 3, h); });
+      rec.raf = requestAnimationFrame(loop);
+    };
+    loop();
+  } catch(e) {}
+}
+function stopRec(){
+  return new Promise(res => {
+    if (!rec.mr) return res(null);
+    const owner = rec.owner, dur = (performance.now() - rec.t0)/1000, mime = rec.mr.mimeType || 'audio/webm';
+    rec.mr.onstop = () => {
+      const blob = new Blob(rec.chunks, {type:mime});
+      rec.stream.getTracks().forEach(t => t.stop());
+      clearInterval(rec.tick); cancelAnimationFrame(rec.raf); try { rec.ctx && rec.ctx.close(); } catch(e) {}
+      rec.mr = null; rec.owner = null;
+      owner.btn.classList.remove('on'); owner.btn.querySelector('svg').innerHTML = MIC;
+      owner.btn.setAttribute('aria-label', owner.label);
+      owner.onStop();
+      res(blob.size > 0 && dur > 0.4 ? {blob, dur, mime} : null);
+    };
+    rec.mr.stop();
+  });
+}
+async function saveClip(note, r){
+  const clip = {id:uid(), dur:r.dur, mime:r.mime, created:Date.now()};
+  await putAudio(clip.id, r.blob);
+  note.clips.push(clip); note.updated = Date.now();
+  await putNote(note);
+  return clip;
+}
+
+/* ---------- oynatıcı ---------- */
+const audio = new Audio(); let playing = null, playUrl = null;
+async function togglePlay(clipId){
+  if (playing === clipId && !audio.paused) { audio.pause(); return; }
+  if (playing !== clipId) {
+    const blob = await getAudio(clipId);
+    if (!blob) { toast('Ses dosyası bulunamadı'); return; }
+    if (playUrl) URL.revokeObjectURL(playUrl);
+    playUrl = URL.createObjectURL(blob); audio.src = playUrl; playing = clipId;
+  }
+  try { await audio.play(); } catch(e) { toast('Ses çalınamadı'); }
+}
+function syncPlayers(){
+  document.querySelectorAll('[data-clip]').forEach(el => {
+    const on = el.dataset.clip === playing;
+    const btn = el.querySelector('.play'); const isPlay = on && !audio.paused;
+    if (btn.dataset.state !== String(isPlay)) { btn.innerHTML = isPlay ? PAUSE : PLAY; btn.dataset.state = isPlay; btn.setAttribute('aria-label', isPlay ? 'Duraklat' : 'Oynat'); }
+    const d = audio.duration && isFinite(audio.duration) ? audio.duration : +el.dataset.dur;
+    el.querySelector('.bar i').style.width = on ? Math.min(100, audio.currentTime / d * 100) + '%' : '0';
+    if (on && !audio.paused) el.querySelector('.dur').textContent = fmt(audio.currentTime) + ' / ' + fmt(+el.dataset.dur);
+    else el.querySelector('.dur').textContent = fmt(+el.dataset.dur);
+  });
+}
+['play','pause','timeupdate','ended','emptied'].forEach(e => audio.addEventListener(e, syncPlayers));
+audio.addEventListener('ended', () => { audio.currentTime = 0; syncPlayers(); });
+const clipHTML = (c, deletable) => `<div class="clip" data-clip="${esc(c.id)}" data-dur="${+c.dur||0}">
+  <button class="play" data-act="play" aria-label="Oynat">${PLAY}</button>
+  <div class="bar"><i></i></div><span class="dur">${fmt(c.dur)}</span>
+  ${deletable ? `<button class="del" data-act="delclip" aria-label="Kaydı sil">${TRASH}</button>` : ''}</div>`;
+
+/* ---------- liste ---------- */
+let notes = [];
+function render(){
+  const q = $('q').value.trim().toLocaleLowerCase('tr');
+  const shown = notes.filter(n => !n._gone && (!q || (n.title + ' ' + n.text).toLocaleLowerCase('tr').includes(q)))
+    .sort((a, b) => b.updated - a.updated);
+  const total = notes.filter(n => !n._gone).length;
+  $('count').textContent = total ? total + ' not' : 'Henüz not yok';
+  $('list').innerHTML = shown.length ? shown.map(n => `<div class="card" data-note="${esc(n.id)}" role="button" tabindex="0">
+      <div class="row" style="justify-content:space-between;align-items:baseline"><h3>${esc(n.title || 'Başlıksız not')}</h3><span class="meta">${when(n.updated)}</span></div>
+      ${n.text ? `<p class="snip">${esc(n.text)}</p>` : ''}
+      ${n.clips.length ? `<div class="clips">${n.clips.map(c => clipHTML(c, false)).join('')}</div>` : ''}
+    </div>`).join('')
+    : q ? `<div class="empty"><b>Sonuç yok</b>"${esc(q)}" geçen bir not bulamadım.</div>`
+        : `<div class="empty"><b>Defterin boş</b>Yukarıdaki düğmeye dokunup ilk sesli notunu kaydet.</div>`;
+  syncPlayers();
+}
+$('q').addEventListener('input', render);
+$('list').addEventListener('click', e => {
+  const play = e.target.closest('[data-act="play"]');
+  if (play) { e.stopPropagation(); togglePlay(play.closest('[data-clip]').dataset.clip); return; }
+  const card = e.target.closest('[data-note]'); if (card) openNote(card.dataset.note);
+});
+$('list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.note) openNote(e.target.dataset.note); });
+
+/* ---------- hızlı kayıt ---------- */
+const quick = { btn:$('quickRec'), canvas:$('quickWave'), label:'Sesli not kaydet',
+  onStart(){ $('quickHint').textContent = 'Kaydediliyor… bitirmek için dokun'; $('quickTimer').hidden = false; $('quickWave').hidden = false; $('quickTimer').textContent = '0:00'; },
+  onTick(s){ $('quickTimer').textContent = fmt(s); },
+  onStop(){ $('quickHint').textContent = 'Dokun ve konuş. Tekrar dokununca not olarak kaydedilir.'; $('quickTimer').hidden = true; $('quickWave').hidden = true; } };
+$('quickRec').addEventListener('click', async () => {
+  if (rec.owner === quick) {
+    const r = await stopRec(); if (!r) { toast('Kayıt çok kısa'); return; }
+    const now = Date.now();
+    const note = {id:uid(), title:'Sesli not', text:'', clips:[], created:now, updated:now};
+    await saveClip(note, r); notes.push(note); render(); toast('Sesli not kaydedildi');
+  } else if (!rec.owner) { audio.pause(); startRec(quick); }
+});
+
+/* ---------- düzenleyici ---------- */
+let cur = null, saveT = null;
+function openNote(id){
+  cur = notes.find(n => n.id === id); if (!cur) return;
+  $('title').value = cur.title; $('text').value = cur.text;
+  renderEdClips(); $('saved').textContent = 'Otomatik kaydedilir';
+  $('sheet').classList.add('open');
+}
+function renderEdClips(){ $('edClips').innerHTML = cur.clips.map(c => clipHTML(c, true)).join(''); syncPlayers(); }
+$('newText').addEventListener('click', async () => {
+  const now = Date.now(); const n = {id:uid(), title:'', text:'', clips:[], created:now, updated:now, _fresh:true};
+  notes.push(n); openNote(n.id); setTimeout(() => $('title').focus(), 260);
+});
+function queueSave(){
+  if (!cur) return; cur.title = $('title').value; cur.text = $('text').value; cur.updated = Date.now();
+  $('saved').textContent = 'Kaydediliyor…'; clearTimeout(saveT);
+  const n = cur; saveT = setTimeout(async () => { delete n._fresh; await putNote(stripMeta(n)); $('saved').textContent = 'Kaydedildi'; }, 500);
+}
+const stripMeta = n => ({id:n.id, title:n.title, text:n.text, clips:n.clips, created:n.created, updated:n.updated});
+$('title').addEventListener('input', queueSave); $('text').addEventListener('input', queueSave);
+async function closeSheet(){
+  if (rec.owner === ed) await edStop();
+  if (cur) {
+    clearTimeout(saveT); cur.title = $('title').value; cur.text = $('text').value;
+    if (cur._fresh && !cur.title.trim() && !cur.text.trim() && !cur.clips.length) notes = notes.filter(n => n !== cur);
+    else { delete cur._fresh; await putNote(stripMeta(cur)); }
+  }
+  $('sheet').classList.remove('open'); $('title').blur(); $('text').blur(); cur = null; render();
+}
+$('close').addEventListener('click', closeSheet);
+$('edClips').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const id = b.closest('[data-clip]').dataset.clip;
+  if (b.dataset.act === 'play') togglePlay(id);
+  else {
+    if (playing === id) { audio.pause(); audio.removeAttribute('src'); playing = null; }
+    const note = cur, clip = note.clips.find(c => c.id === id), idx = note.clips.indexOf(clip);
+    note.clips.splice(idx, 1); await putNote(stripMeta(note)); renderEdClips();
+    toast('Kayıt silindi', async () => { note.clips.splice(idx, 0, clip); await putNote(stripMeta(note)); if (cur === note) renderEdClips(); render(); }, () => delAudio(id));
+  }
+});
+const ed = { btn:$('edRec'), canvas:$('edWave'), label:'Bu nota ses ekle',
+  onStart(){ $('edWave').hidden = false; $('edHint').textContent = '0:00'; },
+  onTick(s){ $('edHint').textContent = fmt(s); },
+  onStop(){ $('edWave').hidden = true; $('edHint').textContent = 'Bu nota sesli kayıt ekle'; } };
+async function edStop(){
+  const r = await stopRec(); if (!r) { toast('Kayıt çok kısa'); return; }
+  const note = cur; note.title = $('title').value; note.text = $('text').value; delete note._fresh;
+  await saveClip(note, r); if (cur === note) renderEdClips(); render();
+}
+$('edRec').addEventListener('click', () => { if (rec.owner === ed) edStop(); else if (!rec.owner) { audio.pause(); startRec(ed); } });
+$('delNote').addEventListener('click', async () => {
+  const n = cur; if (!n) return;
+  if (rec.owner === ed) await stopRec();
+  audio.pause(); n._gone = true; clearTimeout(saveT);
+  $('sheet').classList.remove('open'); cur = null; render();
+  toast('Not silindi', () => { delete n._gone; render(); }, async () => {
+    notes = notes.filter(x => x !== n); await delNoteDb(n.id); for (const c of n.clips) await delAudio(c.id);
+  });
+});
+
+/* ---------- bildirim ---------- */
+let tT = null, pendingCommit = null;
+function toast(msg, undo, commit){
+  if (pendingCommit) { pendingCommit(); pendingCommit = null; }
+  $('toastMsg').textContent = msg; $('toastBtn').hidden = !undo;
+  $('toastBtn').onclick = () => { pendingCommit = null; clearTimeout(tT); $('toast').classList.remove('show'); undo(); };
+  pendingCommit = commit || null;
+  $('toast').classList.add('show'); clearTimeout(tT);
+  tT = setTimeout(() => { $('toast').classList.remove('show'); if (pendingCommit) { pendingCommit(); pendingCommit = null; } }, undo ? 5000 : 2600);
+}
+
+/* ---------- Android köprüleri ---------- */
+window.kuzgunBack = () => { if ($('sheet').classList.contains('open')) { closeSheet(); return true; } return false; };
+window.kuzgunPause = () => {
+  audio.pause();
+  if (pendingCommit) { pendingCommit(); pendingCommit = null; }
+  if (rec.owner === quick) $('quickRec').click(); else if (rec.owner === ed) edStop();
+  if (cur) { clearTimeout(saveT); cur.title = $('title').value; cur.text = $('text').value; if (!cur._fresh) putNote(stripMeta(cur)); }
+};
+
+allNotes().then(list => { notes = (list || []).map(n => ({...n, clips: n.clips || []})); render(); })
+  .catch(() => { $('count').textContent = 'Depolama açılamadı'; render(); });
+}
+</script>
+</body>
+</html>
